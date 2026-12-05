@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CodeMind AI | Developer Intelligence</title>
+  <style>
+    :root{--bg:#0b1220;--panel:#121d30;--line:#263750;--text:#e9f0fb;--muted:#9aabc4;--accent:#72a7ff;--green:#55d6a3}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#172b49 0,#0b1220 42%);color:var(--text);font:15px Inter,system-ui,Arial,sans-serif;min-height:100vh}
+    .wrap{max-width:1120px;margin:auto;padding:34px 22px}.top{display:flex;align-items:center;gap:14px;margin-bottom:28px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,#3478db,#754de0);display:grid;place-items:center;font-size:25px}.brand{font-size:24px;font-weight:750;letter-spacing:-.6px}.tag{color:var(--muted);font-size:13px;margin-top:3px}.pill{margin-left:auto;border:1px solid #315b52;color:var(--green);border-radius:20px;padding:7px 12px;font-size:12px}
+    .hero{margin:24px 0 26px}.hero h1{font-size:clamp(28px,5vw,43px);letter-spacing:-1.4px;margin:0 0 8px}.hero p{color:var(--muted);margin:0;max-width:700px;line-height:1.6}
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:18px}.card{background:rgba(18,29,48,.92);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 14px 40px #0002}.card h2{font-size:16px;margin:0 0 8px}.sub{color:var(--muted);font-size:13px;line-height:1.5;margin-bottom:16px}label{display:block;color:#cbd7e8;font-size:13px;margin:14px 0 7px}input,textarea{width:100%;border:1px solid #344761;background:#0c1728;color:var(--text);border-radius:10px;padding:12px;font:inherit;outline:none}input:focus,textarea:focus{border-color:var(--accent)}button{border:0;border-radius:10px;padding:11px 15px;background:linear-gradient(135deg,#367ce1,#6559d9);color:white;font-weight:650;cursor:pointer;margin-top:12px}button:disabled{opacity:.55;cursor:wait}.secondary{background:#263850}.status{font-size:12px;color:var(--muted);margin-top:12px;white-space:pre-wrap}.stat{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px;margin-top:15px;color:var(--muted);font-size:13px}.stat strong{color:var(--text)}
+    .chatbox{min-height:440px;display:flex;flex-direction:column}.messages{flex:1;min-height:300px;max-height:540px;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:5px 2px 15px}.msg{padding:13px 15px;border-radius:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:#23416a;max-width:88%}.bot{align-self:stretch;background:#0c1728;border:1px solid #263750}.evidence{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:#a9bdd8}.evidence div{margin-top:5px}.ask{display:flex;gap:9px;align-items:flex-end}.ask textarea{resize:vertical;min-height:48px;max-height:130px}.ask button{margin:0;min-width:82px;height:46px}.hint{font-size:12px;color:var(--muted);margin-top:10px}.footer{color:#70839f;font-size:12px;text-align:center;margin:25px 0 0}@media(max-width:820px){.grid{grid-template-columns:1fr}.pill{display:none}.chatbox{min-height:400px}}
+  </style>
+</head>
+<body><div class="wrap">
+  <header class="top"><div class="logo">⌘</div><div><div class="brand">CodeMind AI</div><div class="tag">Intelligence for every line of code</div></div><div class="pill">● Local POC</div></header>
+  <section class="hero"><h1>Understand your codebase.<br>Build with confidence.</h1><p>Connect a local Java repository, index its classes and methods, then ask questions grounded in the source code. Your code stays on the machine running this POC.</p></section>
+  <main class="grid">
+    <section class="card"><h2>1. Connect repository</h2><div class="sub">Enter the absolute path to a repository folder on the machine running CodeMind AI.</div>
+      <label for="repo">Repository folder path</label><input id="repo" placeholder="/Users/you/work/customer-service">
+      <button id="indexBtn" onclick="indexRepo()">Analyze repository</button><div class="status" id="indexStatus">No repository indexed yet.</div>
+      <div class="stat"><span>Repository</span><strong id="repoName">—</strong></div><div class="stat"><span>Code chunks</span><strong id="chunkCount">0</strong></div>
+      <div class="hint">POC supports Java AST extraction and text indexing for XML, YAML, properties, Markdown, JSON, SQL, JS and TS files.</div>
+    </section>
+    <section class="card chatbox"><h2>2. Ask your codebase</h2><div class="sub">Try: “Explain the customer onboarding flow” or “Where is the payment API implemented?”</div>
+      <div class="messages" id="messages"><div class="msg bot">Hello! I’m CodeMind AI. Index a repository, then ask me how its code works. I’ll include the source files and line ranges used as evidence.</div></div>
+      <div class="ask"><textarea id="question" placeholder="Ask a question about your repository…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();ask()}" ></textarea><button id="askBtn" onclick="ask()">Ask AI</button></div>
+      <div class="hint">Answers depend on indexed source evidence. The POC does not execute code or modify your repository.</div>
+    </section>
+  </main>
+  <div class="footer">CodeMind AI · POC 1.0 · Local repository analysis</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+async function indexRepo(){const path=$('repo').value.trim();if(!path){$('indexStatus').textContent='Enter a repository folder path.';return}const b=$('indexBtn');b.disabled=true;b.textContent='Analyzing…';$('indexStatus').textContent='Scanning source files and extracting code symbols…';try{const r=await fetch('/api/projects/index',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({repositoryPath:path})});const data=await r.json();if(!r.ok)throw new Error(data.message||data.error||'Indexing failed');$('repoName').textContent=data.repositoryName;$('chunkCount').textContent=data.chunksCreated;$('indexStatus').textContent=`Indexed ${data.filesIndexed} files and created ${data.chunksCreated} searchable chunks.`;addMessage('bot','Repository indexed successfully. Ask me about its architecture, classes, methods or business flows.')}catch(e){$('indexStatus').textContent='Error: '+e.message}finally{b.disabled=false;b.textContent='Analyze repository'}}
+function addMessage(type,text,evidence){const el=document.createElement('div');el.className='msg '+type;el.textContent=text;if(evidence&&evidence.length){const box=document.createElement('div');box.className='evidence';const title=document.createElement('strong');title.textContent='Source evidence';box.appendChild(title);evidence.forEach(e=>{const line=document.createElement('div');line.textContent=`${e.file} · ${e.symbol} · lines ${e.startLine}-${e.endLine}`;box.appendChild(line)});el.appendChild(box)}$('messages').appendChild(el);$('messages').scrollTop=$('messages').scrollHeight}
+async function ask(){const q=$('question').value.trim();if(!q)return;addMessage('user',q);$('question').value='';const b=$('askBtn');b.disabled=true;b.textContent='Thinking…';try{const r=await fetch('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});const data=await r.json();if(!r.ok)throw new Error(data.message||'Request failed');addMessage('bot',data.answer+'\n\nStatus: '+data.status+' · Engine: '+data.engine,data.evidence)}catch(e){addMessage('bot','I could not complete the request: '+e.message)}finally{b.disabled=false;b.textContent='Ask AI'}}
+async function loadCurrent(){try{const r=await fetch('/api/projects/current');const d=await r.json();if(d.indexed){$('repoName').textContent=d.repositoryName;$('chunkCount').textContent=d.chunks;$('repo').value=d.repositoryPath;$('indexStatus').textContent='Repository index is available in this application session.'}}catch(e){}}
+loadCurrent();
+</script></body></html>
